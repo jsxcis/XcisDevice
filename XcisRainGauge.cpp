@@ -43,7 +43,7 @@ void XcisRainGauge::execute()
         storePulseCount();
     }
 }
-void XcisRainGauge::processMessage(uint8_t *data , uint8_t *responseData)
+void XcisRainGauge::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops)
 {
     uint8_t recvPayload[28];
     //uint8_t responseData[32];
@@ -80,7 +80,8 @@ void XcisRainGauge::processMessage(uint8_t *data , uint8_t *responseData)
       Serial.println(accumulatedDataToken,HEX);
      
       xcisMessage.createPulseCounterPayload(SENSOR_DATA_RESPONSE, battery,accumulatedPulses, accumulatedDataToken);  
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), RAIN_GAUGE, SENSOR_DATA_RESPONSE);
+      //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), RAIN_GAUGE, SENSOR_DATA_RESPONSE);
+      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), RAIN_GAUGE, SENSOR_DATA_RESPONSE,snr,rssi,hops);
   
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);

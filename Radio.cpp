@@ -64,14 +64,27 @@ void Radio::onReceive(Sensor *pSensor)
   uint8_t len = sizeof(buf);
   uint8_t from;
   uint8_t responseData[32];
+  uint8_t hops;
 
-  if (manager->recvfromAck(buf, &len, &from))
+  if (manager->recvfromAck(buf, &len, &from,NULL, NULL, NULL, &hops))
   {
+    
     // Assume message is for me.
     digitalWrite(LORA,0); 
     Serial.print("onReceive()");
     //Serial.println((char*)buf);
     xcisMessage.dumpHex(buf,sizeof(buf));
+    
+    // Read these now, sending the reply can overwrite them.
+    int16_t rssi = rf95.lastRssi();
+    int8_t snr = rf95.lastSNR();
+    //Serial.print("RSSI: ");
+    //Serial.print(rssi);
+    //Serial.print(" SNR: ");
+    //Serial.println(snr);
+    //Serial.print("Hops: ");
+    //Serial.println(hops);
+
     xcisMessage.processMessage(buf);
     Serial.print("Radio::onReceive() Command:");
     Serial.println(xcisMessage.getCommand(),HEX);
@@ -85,7 +98,7 @@ void Radio::onReceive(Sensor *pSensor)
       {
         Serial.println("Device not initialised!! - sending device data");
         xcisMessage.createStatusPayload(STATUS_RESPONSE, Device::Instance()->getUID(),Device::Instance()->getDeviceType() );
-        xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), Device::Instance()->getDeviceType(), STATUS_RESPONSE);
+        xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), Device::Instance()->getDeviceType(), STATUS_RESPONSE,snr,rssi,hops);
         manager->sendtoWait(responseData, sizeof(responseData), from);
         Serial.print("Response:");
         xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
@@ -95,14 +108,15 @@ void Radio::onReceive(Sensor *pSensor)
     {
       // This is a message update the loraID
       Serial.println("Device Received:SET_SENSOR_LORAID");
-      pSensor->processMessage(buf,responseData);
+      pSensor->processMessage(buf,responseData, snr, rssi, hops);
 
     }
     else
     {
-      pSensor->processMessage(buf,responseData);
+      pSensor->processMessage(buf,responseData, snr, rssi, hops);
       manager->sendtoWait(responseData, sizeof(responseData), from);
     }
+
     digitalWrite(LORA,1);
   }
   return;
@@ -113,6 +127,13 @@ void Radio::sendID(Sensor *pSensor)
   uint8_t len = sizeof(buf);
   uint8_t from;
   uint8_t responseData[32];
+  uint8_t hops = 0;
+  int16_t rssi = rf95.lastRssi();
+  int8_t snr = rf95.lastSNR();
+  Serial.print("RSSI: ");
+  Serial.print(rssi);
+  Serial.print(" SNR: ");
+  Serial.println(snr);
 
   if (delayRunning && ((millis() - delayStart) >= 10000))// 10 secs 
   {
@@ -122,7 +143,7 @@ void Radio::sendID(Sensor *pSensor)
       Serial.println("Device not initialised!! - sending hunting message data");
   
       xcisMessage.createStatusPayload(STATUS_RESPONSE, Device::Instance()->getUID(),Device::Instance()->getDeviceType() );
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), Device::Instance()->getDeviceType(), STATUS_RESPONSE);
+      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), Device::Instance()->getDeviceType(), STATUS_RESPONSE,snr,rssi, hops);
       manager->sendtoWait(responseData, sizeof(responseData), from);
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);

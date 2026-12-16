@@ -108,14 +108,14 @@ void XcisBore::execute()
     displayStatus();
     
 }
-void XcisBore::processMessage(uint8_t *data , uint8_t *responseData)
+void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops)
 {
     uint8_t recvPayload[26];
 
     Serial.print("XcisBore::processMessage:");
     xcisMessage.dumpHex(data,XCIS_RH_MESH_MAX_MESSAGE_LEN);
     xcisMessage.processMessage(data);
-    Serial.print(" LocationID:");
+    Serial.print("LocationID:");
     Serial.print(xcisMessage.getLocationID(),HEX);
     Serial.print(" DeviceType:");
     Serial.print(xcisMessage.getDeviceType(),HEX);
@@ -126,6 +126,12 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData)
     xcisMessage.getPayload(recvPayload);
     Serial.print(" Payload:");
     xcisMessage.dumpHex(recvPayload,26);
+    Serial.print("RSSI: ");
+    Serial.print(rssi);
+    Serial.print(" SNR: ");
+    Serial.println(snr);
+    Serial.print("Hops: ");
+    Serial.println(hops);
     if (xcisMessage.getCommand() == SENSOR_DATA_REQUEST)
     { 
       Serial.println("Received:SENSOR_DATA_REQUEST");
@@ -152,7 +158,7 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData)
 
       //xcisMessage.createBorePayload(SENSOR_DATA_RESPONSE, battery, currentValue, accumulatedPulses, accumulatedDataToken, boreStatus);
       xcisMessage.createBorePayload(SENSOR_DATA_RESPONSE, battery, currentValue, boreStatus);  
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), BORE_CONTROLLER, SENSOR_DATA_RESPONSE);
+      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), BORE_CONTROLLER, SENSOR_DATA_RESPONSE,snr,rssi,hops);
   
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);

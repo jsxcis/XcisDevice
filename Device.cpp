@@ -23,7 +23,11 @@ void Device::sayHello()
 }
 void Device::initialise(String board)
 {
-   
+
+    Serial.print(("Compiled: "));
+    Serial.print(F(__DATE__));   // e.g. "Oct 17 2026"
+    Serial.print(F(" "));
+    Serial.println(F(__TIME__)); // e.g. "14:32:05"
     Serial.println("Device::initialise:" + board);
     randomSeed(analogRead(0)); // Seed the random number generator
     pinMode(STATUS,OUTPUT); 
@@ -146,6 +150,7 @@ void Device::initialise(String board)
 void Device::initialise() // Dont this  is used.
 {
     Serial.println("Device::initialise");
+    analogReference(INTERNAL2V56); // select the internal 2.56V reference for the ADC
     randomSeed(analogRead(0)); // Seed the random number generator
     pinMode(STATUS,OUTPUT); 
     digitalWrite(STATUS,1);// LED off

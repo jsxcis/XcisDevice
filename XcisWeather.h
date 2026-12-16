@@ -26,7 +26,7 @@ class XcisWeather : public Sensor {
         void initialise();
         void execute();
         void execute(int mode);
-        void processMessage(uint8_t *data, uint8_t *responseData);
+        void processMessage(uint8_t *data, uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops);
         uint16_t getTemperatureBytes() {
             return (uint16_t)(bme.readTemperature() * 100); // Convert to centi-degrees
         }   

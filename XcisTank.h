@@ -9,7 +9,7 @@
 
 #define SERIAL_RX 20 // CHIP PIN 26 GREEN
 #define SERIAL_TX 21 // CHIP PIN 27 BLUE
-#define SENSOR_PWR 23
+#define SENSOR_PWR 19
 
 class XcisTank : public Sensor {
     public:
@@ -17,7 +17,7 @@ class XcisTank : public Sensor {
         void initialise();
         void execute();
         void execute(int mode);
-        void processMessage(uint8_t *data, uint8_t *responseData);
+        void processMessage(uint8_t *data, uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops);
 
     private:
         void readDataStream();

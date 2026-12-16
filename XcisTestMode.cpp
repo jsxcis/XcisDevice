@@ -85,7 +85,7 @@ void XcisTestMode::execute()
     sequenceLeds();
     sequenceRelays();
 }
-void XcisTestMode::processMessage(uint8_t *data , uint8_t *responseData)
+void XcisTestMode::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops)
 {
     uint8_t recvPayload[26];
 
