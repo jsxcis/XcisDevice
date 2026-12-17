@@ -22,6 +22,9 @@ XcisBore::XcisBore()
     accumulatedDataToken = 0x00000000;
 
     duration = 2000;
+    activeRelayPin = 0;
+    relayPulseStart = 0;
+    relayPulseDuration = 0;
 
     pulseCheckCounter = 0;
 }
@@ -36,6 +39,7 @@ void XcisBore::initialise()
     pinMode(CURRENT,INPUT); // Current sensor input
     pinMode(ON_RELAY, OUTPUT); //RELAY (D22) NOTE:(D22) on PCB
     pinMode(OFF_RELAY, OUTPUT); //RELAY (D23) NOTE:(D23) on PCB
+    releaseRelays(); // make sure neither relay is left energised (e.g. re-initialise mid pulse)
     pinMode(BORE_ON_SW,INPUT); // Bore On Input
     pinMode(BORE_OFF_SW, INPUT); // Bore Off Input
     pinMode(BORE_OFF_LED,OUTPUT);
@@ -52,6 +56,9 @@ void XcisBore::initialise()
 
 void XcisBore::execute()
 {
+    // Release the ON/OFF relay once its pulse time has elapsed (non-blocking)
+    serviceRelayPulse();
+
     // FLOW PULSE INPUT
     //inputState_D20 = digitalRead(PULSE);
     //if (inputState_D20 != lastInputState_D20)
@@ -269,10 +276,8 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, 
 void XcisBore::turnOn()
 {
     Serial.println("XcisBore::turnOn:");
-    // Code to switch the bore 
-    digitalWrite(ON_RELAY, HIGH);         // turn the Bore Shield Relay (D22) ON
-    delay(duration);
-    digitalWrite(ON_RELAY, LOW);         // turn the Bore Shield Relay (D22) off
+    // Energise the Bore Shield Relay (D22); execute() releases it after 'duration' ms
+    startRelayPulse(ON_RELAY);
     local_boreState = 1; // THIS IS ON STATE
     boreStatus = 5; // STARTING STATUS
     //digitalWrite(BORE_ON_LED,0); // LED ON
@@ -281,14 +286,43 @@ void XcisBore::turnOn()
 void XcisBore::turnOff()
 {
      Serial.println("XcisBore::turnOff:");
-     // Code to switch the bore OFF
-    digitalWrite(OFF_RELAY, HIGH);         // turn the Bore Shield Relay (D23) ON
-    delay(duration);
-    digitalWrite(OFF_RELAY, LOW);         // turn the Bore Shield Relay (D23) off
+    // Energise the Bore Shield Relay (D23); execute() releases it after 'duration' ms
+    startRelayPulse(OFF_RELAY);
     local_boreState = 0; // THIS IS STOPPED STATE
     boreStatus = 6; // STOPPING STATUS
     //digitalWrite(BORE_ON_LED,1); // LED OFF
     //digitalWrite(BORE_OFF_LED,0); // LED O
+}
+// Start a timed relay pulse without blocking. Only one relay is ever energised:
+// a new command cancels any pulse in progress (so ON and OFF can never be held together).
+void XcisBore::startRelayPulse(uint8_t pin)
+{
+    releaseRelays();
+    digitalWrite(pin, HIGH);
+    activeRelayPin = pin;
+    relayPulseStart = millis();
+    relayPulseDuration = duration;
+    Serial.print("Relay pulse started, pin:");
+    Serial.print(pin);
+    Serial.print(" duration(ms):");
+    Serial.println(relayPulseDuration);
+}
+// Called every loop from execute(): drops the relay once the pulse time has elapsed.
+// Unsigned subtraction keeps this correct across the millis() rollover (~49 days).
+void XcisBore::serviceRelayPulse()
+{
+    if (activeRelayPin != 0 && (millis() - relayPulseStart) >= relayPulseDuration)
+    {
+        Serial.print("Relay pulse finished, pin:");
+        Serial.println(activeRelayPin);
+        releaseRelays();
+    }
+}
+void XcisBore::releaseRelays()
+{
+    digitalWrite(ON_RELAY, LOW);
+    digitalWrite(OFF_RELAY, LOW);
+    activeRelayPin = 0;
 }
 void XcisBore::countPulses()
 {

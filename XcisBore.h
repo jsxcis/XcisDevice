@@ -35,6 +35,9 @@ class XcisBore : public Sensor {
         void readCurrentValue_debug();
         void turnOn();
         void turnOff();
+        void startRelayPulse(uint8_t pin);
+        void serviceRelayPulse();
+        void releaseRelays();
         void storePulseCount();
         void countPulses();
         void displayStatus();
@@ -50,6 +53,9 @@ class XcisBore : public Sensor {
         uint16_t accumulatedPulses; // Removed as using flowmeter
         uint32_t accumulatedDataToken; // Removed as using flowmeter
         uint16_t duration;
+        uint8_t activeRelayPin;        // relay currently being pulsed, 0 = none
+        unsigned long relayPulseStart; // millis() when the pulse started
+        unsigned long relayPulseDuration; // length of the current pulse in ms
         int inputState_D20;
         int lastInputState_D20;
         int inputState_D18;
