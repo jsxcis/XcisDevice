@@ -1,5 +1,6 @@
 // Xcis Flow Meter
 #include "XcisFence.h"
+#include "Device.h"
 
 SoftwareSerial sensor(SERIAL_RX, SERIAL_TX); //SDA,SCL-  RX, TX
 
@@ -88,7 +89,30 @@ void XcisFence::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
     }
-   
+    if (xcisMessage.getCommand() == SET_SENSOR_LORAID)
+    {
+      Serial.println("XcisFence::processMessage:SET_SENSOR_LORAID");
+      sensor_update_loraID_request update;
+      uint32_t myUid;
+      xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
+      Serial.println(update.newLoraID,HEX);
+      Serial.println(update.deviceUID,HEX);
+      myUid =  Device::Instance()->getUID();
+      Serial.println(myUid,HEX);
+      if (myUid == update.deviceUID)
+      {
+        Serial.println("UID Match");
+        Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
+        // Need to restart the sensor to reset the radio
+        Device::Instance()->initialise(board);
+      }
+      else
+      {
+        return;
+      }
+    }
 }
 double XcisFence::readFenceInput(readType toRead)
 {

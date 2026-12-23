@@ -67,6 +67,7 @@ void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t sn
       sensor_update_loraID_request update;
       uint32_t myUid;
       xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
       Serial.println(update.newLoraID,HEX);
       Serial.println(update.deviceUID,HEX);
       myUid =  Device::Instance()->getUID();
@@ -75,6 +76,7 @@ void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t sn
       {
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
         // Need to restart the sensor to reset the radio
         Device::Instance()->initialise(board);
       }
