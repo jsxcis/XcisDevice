@@ -53,6 +53,8 @@ void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t s
     xcisMessage.processMessage(data);
     Serial.print(" LocationID:");
     Serial.print(xcisMessage.getLocationID(),HEX);
+    Serial.print(" LoraID:");
+    Serial.print(loraID,HEX);
     Serial.print(" DeviceType:");
     Serial.print(xcisMessage.getDeviceType(),HEX);
     Serial.print(" Command:");
@@ -101,6 +103,7 @@ void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t s
       sensor_update_loraID_request update;
       uint32_t myUid;
       xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
       Serial.println(update.newLoraID,HEX);
       Serial.println(update.deviceUID,HEX);
       myUid =  Device::Instance()->getUID();
@@ -109,6 +112,7 @@ void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t s
       {
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
         // Need to restart the sensor to reset the radio
         Device::Instance()->initialise(board);
       }
