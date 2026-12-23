@@ -5,6 +5,7 @@
 #include <XcisMessage.h>
 #include <SoftwareSerial.h>
 #include "Device.h"
+#include "XcisBoard.h"
 
 #define PULSE 20 // CHIP PIN 27 BLUE
 #define CURRENT A4 // Current Sensor input
@@ -28,9 +29,10 @@ class XcisBore : public Sensor {
         void initialise();
         void execute();
         void execute(int mode){;}
-        void processMessage(uint8_t *data, uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops);
-
+        void processMessage(uint8_t *data, uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID);
+       
     private:
+        uint8_t loraID;
         void readCurrentValue();
         void readCurrentValue_debug();
         void turnOn();

@@ -25,7 +25,8 @@ void XcisTrough::execute()
         readDataStream();
     }
 }
-void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops)
+  
+void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[28];
 
@@ -54,7 +55,7 @@ void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t sn
 
       xcisMessage.createDistancePayload(SENSOR_DATA_RESPONSE, battery,distance);  
       //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), TROUGH, SENSOR_DATA_RESPONSE);
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), TROUGH, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      xcisMessage.createMessage(responseData,loraID, TROUGH, SENSOR_DATA_RESPONSE,snr,rssi,hops);
       
   
       Serial.print("Response:");
@@ -75,7 +76,7 @@ void XcisTrough::processMessage(uint8_t *data , uint8_t *responseData, int8_t sn
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
         // Need to restart the sensor to reset the radio
-        Device::Instance()->initialise();
+        Device::Instance()->initialise(board);
       }
       else
       {

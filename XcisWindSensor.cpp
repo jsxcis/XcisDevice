@@ -98,7 +98,7 @@ void XcisWindSensor::execute(int mode)
         Serial.println("Sending hunting message");
     }
 }
-void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops)
+void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[28];
 
@@ -109,6 +109,8 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
     xcisMessage.processMessage(data);
     Serial.print(" LocationID:");
     Serial.print(xcisMessage.getLocationID(),HEX);
+     Serial.print("My LoraID:");
+    Serial.print(loraID,HEX);
     Serial.print(" DeviceType:");
     Serial.print(xcisMessage.getDeviceType(),HEX);
     Serial.print(" Command:");
@@ -116,6 +118,12 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
     xcisMessage.getPayload(recvPayload);
     Serial.print(" Payload:");
     xcisMessage.dumpHex(recvPayload,28);
+    Serial.print("RSSI: ");
+    Serial.print(rssi);
+    Serial.print(" SNR: ");
+    Serial.println(snr);
+    Serial.print("Hops: ");
+    Serial.println(hops);
     if (xcisMessage.getCommand() == SENSOR_DATA_REQUEST)
     { 
       Serial.println("Received:SENSOR_DATA_REQUEST");
@@ -176,8 +184,8 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
 
       // Create the full message
       // Note: The location ID is set in the xcisMessage object, so we use    
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), WIND_SENSOR, SENSOR_DATA_RESPONSE);
-      
+      //xcisMessage.createMessage(responseData,loraID, WIND_SENSOR, SENSOR_DATA_RESPONSE);
+      xcisMessage.createMessage(responseData,loraID, WIND_SENSOR, SENSOR_DATA_RESPONSE,snr,rssi,hops);
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
     }
@@ -187,6 +195,7 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
       sensor_update_loraID_request update;
       uint32_t myUid;
       xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
       Serial.println(update.newLoraID,HEX);
       Serial.println(update.deviceUID,HEX);
       myUid =  Device::Instance()->getUID();
@@ -195,8 +204,9 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
       {
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
         // Need to restart the sensor to reset the radio
-        Device::Instance()->initialise();
+        Device::Instance()->initialise(board);
       }
       else
       {

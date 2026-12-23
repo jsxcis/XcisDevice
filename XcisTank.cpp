@@ -35,7 +35,7 @@ void XcisTank::execute(int mode)
         Serial.println("Sending hunting message");
     }
 }
-void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops)
+void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[28];
 
@@ -46,6 +46,8 @@ void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr,
     xcisMessage.processMessage(data);
     Serial.print(" LocationID:");
     Serial.print(xcisMessage.getLocationID(),HEX);
+    Serial.print("My LoraID:");
+    Serial.print(loraID,HEX);
     Serial.print(" DeviceType:");
     Serial.print(xcisMessage.getDeviceType(),HEX);
     Serial.print(" Command:");
@@ -65,7 +67,7 @@ void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr,
 
       xcisMessage.createDistancePayload(SENSOR_DATA_RESPONSE, battery,distance);  
       //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), TANK, SENSOR_DATA_RESPONSE);
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), TANK, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      xcisMessage.createMessage(responseData,loraID, TANK, SENSOR_DATA_RESPONSE,snr,rssi,hops);
   
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
@@ -76,6 +78,7 @@ void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr,
       sensor_update_loraID_request update;
       uint32_t myUid;
       xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
       Serial.println(update.newLoraID,HEX);
       Serial.println(update.deviceUID,HEX);
       myUid =  Device::Instance()->getUID();
@@ -84,8 +87,9 @@ void XcisTank::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr,
       {
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
         // Need to restart the sensor to reset the radio
-        Device::Instance()->initialise();
+        Device::Instance()->initialise(board);
       }
       else
       {

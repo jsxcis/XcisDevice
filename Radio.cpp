@@ -31,6 +31,7 @@ void Radio::initialise(uint8_t loraID)
 {
     Serial.print("Radio::initialise with loraID:");
     Serial.println(loraID);
+    setLoraID(loraID);
 
     delayStart = millis();   // start delay
     delayRunning = true; // not finished yet
@@ -72,6 +73,8 @@ void Radio::onReceive(Sensor *pSensor)
     // Assume message is for me.
     digitalWrite(LORA,0); 
     Serial.print("onReceive()");
+    Serial.print("From: ");
+    Serial.println(from);
     //Serial.println((char*)buf);
     xcisMessage.dumpHex(buf,sizeof(buf));
     
@@ -88,10 +91,13 @@ void Radio::onReceive(Sensor *pSensor)
     xcisMessage.processMessage(buf);
     Serial.print("Radio::onReceive() Command:");
     Serial.println(xcisMessage.getCommand(),HEX);
-    if (xcisMessage.getCommand() == STATUS_REQUEST)
+    Serial.print("LocationID: ");
+    Serial.println(xcisMessage.getLocationID());
+    //if (xcisMessage.getCommand() == STATUS_REQUEST)
+    if (xcisMessage.getCommand() == NEW_DEVICE_REQUEST)
     { 
       // This is a broadcast message to check for new devices
-      Serial.println("Device Received:STATUS_REQUEST");
+      Serial.println("Device Received:NEW_DEVICE_REQUEST");
       // Check if initialised
       // if not - return STATUS_NEW + UID + DEVICE_TYPE
       if (Device::Instance()->getLoraInitState() == false)
@@ -103,20 +109,28 @@ void Radio::onReceive(Sensor *pSensor)
         Serial.print("Response:");
         xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
       }
+      else
+      {
+        Serial.println("Device already initialised!! - ignoring new device request");
+      }
     }
     else if (xcisMessage.getCommand() == SET_SENSOR_LORAID)
     {
       // This is a message update the loraID
       Serial.println("Device Received:SET_SENSOR_LORAID");
-      pSensor->processMessage(buf,responseData, snr, rssi, hops);
+      pSensor->processMessage(buf,responseData, snr, rssi, hops,getLoraID());
 
     }
     else
     {
-      pSensor->processMessage(buf,responseData, snr, rssi, hops);
+      Serial.print("Radio::onReceive() my LoraID: ");
+      Serial.println(getLoraID());
+      Serial.print(" my GWID: ");
+      Serial.println(getGWID());
+
+      pSensor->processMessage(buf,responseData, snr, rssi, hops,getLoraID());
       manager->sendtoWait(responseData, sizeof(responseData), from);
     }
-
     digitalWrite(LORA,1);
   }
   return;

@@ -2,6 +2,7 @@
 #define Device_h
 #include "Arduino.h"
 #include <SPI.h>
+#include "XcisBoard.h"
 #include "UID.h"
 #include "Radio.h"
 #include "Sensor.h"
@@ -75,7 +76,6 @@ class Device
   
     void sayHello();
     void initialise(String board);
-    void initialise();
     void onReceive();
     void execute();
     uint8_t getDeviceType() {return deviceType;}
@@ -83,6 +83,10 @@ class Device
     uint32_t getUID(){return uid_d;}
     bool getLoraInitState(){return pmem.getInitState();}
     void setLoraID(uint8_t loraID);
+    uint8_t getLoraID(){return loraID;}
+    void setGWDeviceID(uint8_t GWID);
+    uint8_t getGWDeviceID(){return pmem.getGWDeviceID();}
+    bool getGWIDInitState(){return pmem.getGWIDInitState();}
     void restart();
     void getDefaultSwitch();
     void setDefaults();

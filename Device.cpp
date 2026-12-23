@@ -57,9 +57,9 @@ void Device::initialise(String board)
         Serial.println("NO LORA ID: Entering hunting mode using LORAID:254");
         mode = 2;
     }
-    if (getLoraInitState()== true)
+    if ((getLoraInitState()== true) && (getGWIDInitState() == true))
     {
-        Serial.println("FOUND LORA ID: Entering sensing mode");
+        Serial.println("FOUND LORA ID and GW ID: Entering sensing mode");
         mode = 1;
     }
     // Read the UID from the UID class or use default UID if not set
@@ -72,8 +72,25 @@ void Device::initialise(String board)
     }
     else
     {
+#if defined(ARDUINO_AVR_MEGA2560)
+        // No UID chip on the MEGA2560. Generate a UID on first boot and keep it in EEPROM
+        if (pmem.readUID(uid_d))
+        {
+            Serial.println(F("Using stored UID"));
+        }
+        else
+        {
+            Serial.println(F("No stored UID - generating one"));
+            uid_d = uid.generateID();
+            if (!pmem.writeUID(uid_d))
+            {
+                Serial.println(F("ERROR: UID not saved, it will change on restart"));
+            }
+        }
+#else
         Serial.println("Reading UID from device");
         uid_d = uid.readID();
+#endif
     }
     Serial.print("UID:");
     Serial.println(uid_d, HEX);
@@ -104,8 +121,7 @@ void Device::initialise(String board)
         {
             Serial.println("DeviceConfiguration=WEATHER_SENSOR");
             pSensor = new XcisWeather();
-             // CAUTION NOT IMPLEMENTED
-             break;
+            break;
         }
         case RAIN_GAUGE: //100 SW 110
         {
@@ -142,117 +158,11 @@ void Device::initialise(String board)
     }
     pSensor->initialise();
     Radio::Instance()->initialise(pmem.getLoraID());
+    Radio::Instance()->setGWID(pmem.getGWDeviceID());
     digitalWrite(STATUS,0);// LED ON
     Serial.print(F("Ready"));
     Serial.print(" Board:");
-    Serial.println(board);  
-}
-void Device::initialise() // Dont this  is used.
-{
-    Serial.println("Device::initialise");
-    analogReference(INTERNAL2V56); // select the internal 2.56V reference for the ADC
-    randomSeed(analogRead(0)); // Seed the random number generator
-    pinMode(STATUS,OUTPUT); 
-    digitalWrite(STATUS,1);// LED off
-
-    pinMode(SENSOR_STATUS,OUTPUT);
-    digitalWrite(SENSOR_STATUS,0); // LED ON
-
-    pinMode(DEFAULT,INPUT);
-
-    getDefaultSwitch();
-        
-    uid.initialise();
-    pmem.initialise();
-    //pmem.reset(); // remove this line - testing only
-    pmem.displayPMEM();
-    // Manual loraID setting.
-    if (defaultLoraID == true)
-    {
-        Serial.println("*******Manual Lora Setting**********");
-        pmem.setLoraID(DEFAULT_LORA_ID); // Decimal 29 
-    }
-
-    Serial.println(pmem.getInitState());
-    if (getLoraInitState() == false)
-    {
-        Serial.println("NO LORA ID: Entering hunting mode using LORAID:254");
-        mode = 2;
-    }
-    if (getLoraInitState()== true)
-    {
-        Serial.println("FOUND LORA ID: Entering sensing mode");
-        mode = 1;
-    }
-    uid_d = uid.readID();
-    deviceType = readDIPSwitches();
-   
-    switch(deviceType)
-    {
-        case TANK: // 000 SW 111
-        {
-            Serial.println("DeviceConfiguration=TANK");
-            pSensor = new XcisTank();
-            break;
-        }
-        case TROUGH: // 001 SW 011
-        {
-            Serial.println("DeviceConfiguration=TROUGH");
-             pSensor = new XcisTrough();
-             break;
-        }
-        case BORE_CONTROLLER: //010 SW 101
-        {
-            Serial.println("DeviceConfiguration=BORE_CONTROLLER");
-            pSensor = new XcisBore();
-            break;
-        }
-        case WEATHER_SENSOR: //011
-        {
-            Serial.println("DeviceConfiguration=WEATHER_SENSOR");
-             // CAUTION NOT IMPLEMENTED
-             break;
-        }
-        case RAIN_GAUGE: //100 SW 110
-        {
-            Serial.println("DeviceConfiguration=RAIN_GAUGE");
-            pSensor = new XcisRainGauge();
-            break;
-        }
-        case FENCE: //101 SW 010
-        {
-            Serial.println("DeviceConfiguration=FENCE");
-            pSensor = new XcisFence();
-            break;
-        }
-        case FLOW_METER: //110 SW 100
-        {
-            Serial.println("DeviceConfiguration=FLOW_METER");
-            pSensor = new XcisFlowMeter();
-            break;
-        }
-        case WIND_SENSOR: //111 SW 000 used to be test mode
-        {
-            Serial.println("DeviceConfiguration=WIND_SENSOR");
-            pSensor = new XcisWindSensor();
-            break;
-        }
-        {
-            Serial.println("TEST_MODE");
-            pSensor = new XcisTestMode();
-            break;
-        }
-        default:
-        {
-            Serial.println("DeviceConfiguration=UNKNOWN");
-             // CAUTION NOT IMPLEMENTED
-            break;
-        }
-    }
-    pSensor->initialise();
-    Radio::Instance()->initialise(pmem.getLoraID());
-    digitalWrite(STATUS,0);// LED ON
-    Serial.print(F("Ready"));
+    Serial.println(board);
 }
 void Device::onReceive() // called from main loop
 {
@@ -322,6 +232,12 @@ void Device::setLoraID(uint8_t loraID)
     Serial.print("Device::setLoraID:");
     Serial.println(loraID);
     pmem.setLoraID(loraID);
+}
+void Device::setGWDeviceID(uint8_t GWID)
+{
+    Serial.print("Device::setGWDeviceID:");
+    Serial.println(GWID);
+    pmem.setGWDeviceID(GWID);
 }
 void Device::restart()
 {

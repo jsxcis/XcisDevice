@@ -14,9 +14,11 @@ class XcisRainGauge : public Sensor {
         void initialise();
         void execute();
         void execute(int mode){;}
-        void processMessage(uint8_t *data, uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops);
+        void processMessage(uint8_t *data, uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID);
+    
 
     private:
+        uint8_t loraID;
         void storePulseCount();
         void countPulses();
         unsigned long delayStart; // the time the delay started
@@ -28,7 +30,6 @@ class XcisRainGauge : public Sensor {
         uint32_t accumulatedDataToken;
         int inputState;
         int lastInputState;
-        //XcisMessage xcisMessage;
-
+      
 };
 #endif

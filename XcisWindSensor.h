@@ -20,7 +20,8 @@ class XcisWindSensor : public Sensor {
         void initialise();
         void execute();
         void execute(int mode);
-        void processMessage(uint8_t *data, uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops);
+        void processMessage(uint8_t *data, uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID);
+      
     
     private:
         void getWindDirection();
@@ -37,6 +38,7 @@ class XcisWindSensor : public Sensor {
         int lastWindDirectionValue; // last direction value 
         float windSpeed; // speed miles per hour 
 
+      
 };
 
 #endif

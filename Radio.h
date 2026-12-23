@@ -48,6 +48,9 @@ class Radio
     void onReceive(Sensor *pSensor);
     void sendID(Sensor *pSensor);
 
+    void setGWID(uint8_t gwID){this->gwID = gwID;};
+    uint8_t getGWID(){return gwID;}
+
     XcisMessage xcisMessage;
 
     private:
@@ -63,6 +66,12 @@ class Radio
     bool checkLoraInitialised();
     int getChipID();
     String getChipID_string();
+
+    uint8_t loraID;
+    uint8_t gwID;
+    void setLoraID(uint8_t loraID){this->loraID = loraID;};
+    uint8_t getLoraID(){return loraID;}
+  
 
     uint8_t rfm95_cs;
     uint8_t rfm95_rst;

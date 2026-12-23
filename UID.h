@@ -27,6 +27,9 @@ class UID
     void readDeviceCode();
     void readStatusReg();
     uint32_t readID();
+#if defined(ARDUINO_AVR_MEGA2560)
+    uint32_t generateID(); // No UID chip on this board. Takes about 1 second.
+#endif
 
     private:
     byte inBuffer[9]; // eeprom data in

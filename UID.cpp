@@ -149,3 +149,73 @@ uint32_t UID::readID()
   return result;
 
 }
+
+#if defined(ARDUINO_AVR_MEGA2560)
+#include <avr/boot.h>
+#include <avr/wdt.h>
+
+static uint32_t hashByte(uint32_t hash, uint8_t value) // FNV-1a
+{
+  return (hash ^ value) * 16777619UL;
+}
+
+// Generate a random ID. The caller must store it, each call gives a new one.
+//
+// randomSeed(analogRead()) only has a few hundred possible seeds, so boards
+// would soon clash. Instead this times the watchdog's RC oscillator against the
+// crystal, the jitter between the two is random.
+//
+// The ID is limited to 16 bits because SET_SENSOR_LORAID carries a 16 bit
+// deviceUID. A larger ID would never match, so the device could not be given
+// a LoRa ID.
+uint32_t UID::generateID()
+{
+  uint32_t hash = 2166136261UL;
+  uint16_t id;
+
+  Serial.flush();
+
+  // Factory data (lot, wafer, position). Not documented for the 2560, so it is
+  // only an extra input and is not relied on.
+  for (uint8_t addr = 0x0E; addr <= 0x17; addr++)
+  {
+    noInterrupts();
+    uint8_t value = boot_signature_byte_get(addr);
+    interrupts();
+    hash = hashByte(hash, value);
+  }
+
+  // Watchdog in interrupt only mode, 16ms. The flag is polled with interrupts
+  // off, so no WDT interrupt handler is needed.
+  noInterrupts();
+  uint8_t savedWdt = WDTCSR & ~(_BV(WDIF) | _BV(WDCE));
+  wdt_reset();
+  MCUSR &= ~_BV(WDRF);
+  WDTCSR = _BV(WDCE) | _BV(WDE);
+  WDTCSR = _BV(WDIF) | _BV(WDIE);
+
+  do
+  {
+    for (uint8_t i = 0; i < 64; i++)
+    {
+      uint16_t count = 0;
+      while (!(WDTCSR & _BV(WDIF)))
+      {
+        count++;
+      }
+      WDTCSR = _BV(WDIF) | _BV(WDIE); // writing WDIF clears it
+      hash = hashByte(hash, count & 0xFF);
+      hash = hashByte(hash, count >> 8);
+    }
+    id = (uint16_t)(hash >> 16) ^ (uint16_t)hash;
+  } while (id == 0x0000 || id == 0xFFFF || id == 55556); // 55556 is the test UID
+
+  // Put the watchdog back how it was
+  wdt_reset();
+  WDTCSR = _BV(WDCE) | _BV(WDE);
+  WDTCSR = savedWdt;
+  interrupts();
+
+  return id;
+}
+#endif

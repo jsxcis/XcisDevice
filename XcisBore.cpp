@@ -115,7 +115,7 @@ void XcisBore::execute()
     displayStatus();
     
 }
-void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops)
+void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[26];
 
@@ -124,6 +124,9 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, 
     xcisMessage.processMessage(data);
     Serial.print("LocationID:");
     Serial.print(xcisMessage.getLocationID(),HEX);
+    Serial.print("My LoraID:");
+    Serial.print(loraID,HEX);
+    Serial.print(" ");
     Serial.print(" DeviceType:");
     Serial.print(xcisMessage.getDeviceType(),HEX);
     Serial.print(" Command:");
@@ -165,7 +168,9 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, 
 
       //xcisMessage.createBorePayload(SENSOR_DATA_RESPONSE, battery, currentValue, accumulatedPulses, accumulatedDataToken, boreStatus);
       xcisMessage.createBorePayload(SENSOR_DATA_RESPONSE, battery, currentValue, boreStatus);  
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), BORE_CONTROLLER, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), BORE_CONTROLLER, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      xcisMessage.createMessage(responseData,loraID, BORE_CONTROLLER, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+  
   
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
@@ -194,6 +199,7 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, 
       sensor_update_loraID_request update;
       uint32_t myUid;
       xcisMessage.processUpdatePayload(update);
+      Serial.println(update.gatewayID,HEX);
       Serial.println(update.newLoraID,HEX);
       Serial.println(update.deviceUID,HEX);
       myUid =  Device::Instance()->getUID();
@@ -202,8 +208,9 @@ void XcisBore::processMessage(uint8_t *data , uint8_t *responseData,int8_t snr, 
       {
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
+        Device::Instance()->setGWDeviceID(update.gatewayID);
         // Need to restart the sensor to reset the radio
-        Device::Instance()->initialise();
+        Device::Instance()->initialise(board);
       }
       else
       {

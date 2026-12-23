@@ -41,7 +41,8 @@ void XcisWeather::execute(int mode)
         Serial.println("Sending hunting message");
     }
 }
-void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops)
+    
+void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[28];
 
@@ -88,7 +89,7 @@ void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t s
       // Create the full message
       // Note: The location ID is set in the xcisMessage object, so we use    
       //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), WEATHER_SENSOR, SENSOR_DATA_RESPONSE);
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), WEATHER_SENSOR, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      xcisMessage.createMessage(responseData,loraID, WEATHER_SENSOR, SENSOR_DATA_RESPONSE,snr,rssi,hops);
       
       
       Serial.print("Response:");
@@ -109,7 +110,7 @@ void XcisWeather::processMessage(uint8_t *data , uint8_t *responseData, int8_t s
         Serial.println("UID Match");
         Device::Instance()->setLoraID(update.newLoraID);
         // Need to restart the sensor to reset the radio
-        Device::Instance()->initialise();
+        Device::Instance()->initialise(board);
       }
       else
       {

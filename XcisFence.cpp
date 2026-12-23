@@ -50,7 +50,8 @@ void XcisFence::execute()
     readPositive();
     readNegative();
 }
-void XcisFence::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops)
+
+void XcisFence::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr, int16_t rssi, uint8_t hops, uint8_t loraID)
 {
     uint8_t recvPayload[28];
 
@@ -82,7 +83,7 @@ void XcisFence::processMessage(uint8_t *data , uint8_t *responseData, int8_t snr
 
       xcisMessage.createVoltagePayload(SENSOR_DATA_RESPONSE, battery,pos_fenceVoltage,neg_fenceVoltage);  
       //xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), FENCE, SENSOR_DATA_RESPONSE);
-      xcisMessage.createMessage(responseData,xcisMessage.getLocationID(), FENCE, SENSOR_DATA_RESPONSE,snr,rssi,hops);
+      xcisMessage.createMessage(responseData,loraID, FENCE, SENSOR_DATA_RESPONSE,snr,rssi,hops);
   
       Serial.print("Response:");
       xcisMessage.dumpHex(responseData,XCIS_RH_MESH_MAX_MESSAGE_LEN);
