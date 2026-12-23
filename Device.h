@@ -28,7 +28,7 @@
 #define SW1 11
 #define SW2 12
 #define SW3 13
-#define DEFAULT 7
+#define DEFAULT 30 // Not 7, the LoRa shield can hold that pin low
 #elif __AVR_ATmega1284P__
 #define SW1 12
 #define SW2 13

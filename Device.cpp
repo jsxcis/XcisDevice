@@ -36,9 +36,22 @@ void Device::initialise(String board)
     pinMode(SENSOR_STATUS,OUTPUT);
     digitalWrite(SENSOR_STATUS,0); // LED ON
 
+#if defined(ARDUINO_AVR_MEGA2560)
+    // Only check the switch at power up. initialise() is called again after a
+    // LoRa ID update, and a reset then would erase the ID just saved.
+    static bool defaultSwitchChecked = false;
+    if (!defaultSwitchChecked)
+    {
+        defaultSwitchChecked = true;
+        pinMode(DEFAULT,INPUT_PULLUP); // switch connects to ground
+        delayMicroseconds(10); // let the pull-up settle
+        getDefaultSwitch();
+    }
+#else
     pinMode(DEFAULT,INPUT);
 
     getDefaultSwitch();
+#endif
         
     uid.initialise();
     pmem.initialise();

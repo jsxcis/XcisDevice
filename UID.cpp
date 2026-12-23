@@ -10,9 +10,13 @@ void UID::initialise()
 {
     Serial.println("UID::initialiseUID");
 
+#if !defined(ARDUINO_AVR_MEGA2560)
+    // These are the 1284P SPI pins. On the MEGA2560 SPI is on 50-52, set up by
+    // SPI.begin(), and pins 5-7 may be in use by a shield so leave them alone.
     pinMode(DATAOUT, OUTPUT);
     pinMode(DATAIN, INPUT);
     pinMode(SPICLOCK,OUTPUT);
+#endif
     pinMode(SLAVESELECT,OUTPUT); 
     digitalWrite(SLAVESELECT,HIGH); //disable device
     SPI.begin();
