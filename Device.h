@@ -66,6 +66,8 @@
 // Analog LED for Sensor Status
 #define SENSOR_STATUS A1 // STATUS LED - DEVICE ACTIVE - PWR ON
 
+#define UNSET_LORA_ID 0xFE // 254, no LoRa ID given yet. 255 (blank EEPROM) is also unset
+#define STATUS_FLASH_MS 500 // STATUS LED on time and off time, so one flash a second
 #define DEFAULT_LORA_ID 0x05 // Used to hard code the LORA ID = decimal 28
 
 
@@ -107,6 +109,11 @@ class Device
     bool defaultUID; // Set to false for normal operation
    
     int mode;
+
+    void updateStatusLED();
+    bool statusFlashing;            // true until a LoRa ID is set
+    bool statusOn;
+    unsigned long statusLastToggle;
 
    
 };

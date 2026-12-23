@@ -5,6 +5,9 @@ Device* Device::m_pInstance = NULL;
 Device::Device()
 {
     uid_d = 0x00000000;
+    statusFlashing = false;
+    statusOn = false;
+    statusLastToggle = 0;
     mode = 0; // Default to no activity = 0, 1 = sensing, 2 = hunting 
     defaultLoraID = false; // Set to true for manual Lora ID setting
     defaultUID = false;// Set to false for normal operation
@@ -170,9 +173,14 @@ void Device::initialise(String board)
         }
     }
     pSensor->initialise();
-    Radio::Instance()->initialise(pmem.getLoraID());
+    loraID = pmem.getLoraID();
+    Radio::Instance()->initialise(loraID);
     Radio::Instance()->setGWID(pmem.getGWDeviceID());
     digitalWrite(STATUS,0);// LED ON
+    // Steady once a LoRa ID is set, otherwise execute() flashes it
+    statusOn = true;
+    statusLastToggle = millis();
+    statusFlashing = (loraID >= UNSET_LORA_ID) || !getLoraInitState();
     Serial.print(F("Ready"));
     Serial.print(" Board:");
     Serial.println(board);
@@ -181,8 +189,18 @@ void Device::onReceive() // called from main loop
 {
      Radio::Instance()->onReceive(pSensor);
 }
+void Device::updateStatusLED()
+{
+    if (statusFlashing && ((millis() - statusLastToggle) >= STATUS_FLASH_MS))
+    {
+        statusLastToggle = millis();
+        statusOn = !statusOn;
+        digitalWrite(STATUS, statusOn ? 0 : 1); // LED is on when low
+    }
+}
 void Device::execute() // Called from main loop
 {
+    updateStatusLED();
     if (mode == 1)
     {
         // In sensing mode (normal)
