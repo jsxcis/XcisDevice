@@ -119,7 +119,8 @@ bool PMEM::getInitState()
     Serial.println("PMEM::getInitState()");
     lorastate ls;
     EEPROM_readAnything(addr,ls);
-    return ls.initFlag;
+    // Blank EEPROM reads 0xFF, so only 0x01 (written by setLoraID) counts as set
+    return ls.initFlag == 0x01;
 }
 bool PMEM::getGWIDInitState()
 {
