@@ -12,6 +12,8 @@ Radio::Radio()
     address = 0; // For EEPROM
     delayStart = 0;   // start delay
     delayRunning = 0; // not finished yet
+    gwID = 0;
+    gwIDSet = false;
     
 
 }
@@ -58,6 +60,21 @@ void Radio::initialise(uint8_t loraID)
       rf95.setFrequency(915.0);
       digitalWrite(LORA,1);//  LED OFF
     }
+}
+// from is the mesh address of the original sender, also when the message was
+// relayed. The first payload byte is not used, in data requests the gateway does
+// not put its own ID there.
+bool Radio::isFromMyGateway(uint8_t from)
+{
+  if (!gwIDSet || (from == gwID))
+  {
+    return true;
+  }
+  Serial.print(F("Ignoring message from gateway ID: "));
+  Serial.print(from);
+  Serial.print(F(" my GWID: "));
+  Serial.println(gwID);
+  return false;
 }
 void Radio::onReceive(Sensor *pSensor)
 {
@@ -113,6 +130,10 @@ void Radio::onReceive(Sensor *pSensor)
       {
         Serial.println("Device already initialised!! - ignoring new device request");
       }
+    }
+    else if (!isFromMyGateway(from))
+    {
+      // Another gateway's message - do not act on it or reply
     }
     else if (xcisMessage.getCommand() == SET_SENSOR_LORAID)
     {

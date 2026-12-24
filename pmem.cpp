@@ -81,6 +81,7 @@ void PMEM::setLoraID(uint8_t loraID)
     Serial.print("PMEM::setLoraID() to:");
     Serial.println(loraID);
     lorastate ls;
+    EEPROM_readAnything(addr,ls); // keep the gateway ID fields
     ls.loraID = loraID;
     ls.initFlag = 0x01;
     //EEPROM.write(addr,ls.loraID);
@@ -128,6 +129,14 @@ bool PMEM::getGWIDInitState()
     lorastate ls;
     EEPROM_readAnything(addr,ls);
     return ls.GWIDinitFlag;
+}
+bool PMEM::isGWIDSet()
+{
+    // Stricter than getGWIDInitState(). Boards set up by older firmware never
+    // saved a gateway ID and read 0xFF here, they must not reject every gateway.
+    lorastate ls;
+    EEPROM_readAnything(addr,ls);
+    return ls.GWIDinitFlag == 0x01;
 }
 static uint16_t uidRecordCrc(const uidrecord &rec)
 {

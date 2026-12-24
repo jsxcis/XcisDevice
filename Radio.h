@@ -48,7 +48,8 @@ class Radio
     void onReceive(Sensor *pSensor);
     void sendID(Sensor *pSensor);
 
-    void setGWID(uint8_t gwID){this->gwID = gwID;};
+    // isSet false means no gateway ID is saved, so accept any gateway
+    void setGWID(uint8_t gwID, bool isSet){this->gwID = gwID; this->gwIDSet = isSet;};
     uint8_t getGWID(){return gwID;}
 
     XcisMessage xcisMessage;
@@ -69,6 +70,8 @@ class Radio
 
     uint8_t loraID;
     uint8_t gwID;
+    bool gwIDSet;
+    bool isFromMyGateway(uint8_t from);
     void setLoraID(uint8_t loraID){this->loraID = loraID;};
     uint8_t getLoraID(){return loraID;}
   

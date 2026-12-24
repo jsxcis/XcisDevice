@@ -36,6 +36,7 @@ class PMEM
     void displayPMEM();
     bool getInitState();
     bool getGWIDInitState();
+    bool isGWIDSet(); // true only if a gateway ID has really been saved
     bool readUID(uint32_t &uid);  // false if no valid UID is stored
     bool writeUID(uint32_t uid);  // false if it did not read back correctly
 

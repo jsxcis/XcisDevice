@@ -175,7 +175,7 @@ void Device::initialise(String board)
     pSensor->initialise();
     loraID = pmem.getLoraID();
     Radio::Instance()->initialise(loraID);
-    Radio::Instance()->setGWID(pmem.getGWDeviceID());
+    Radio::Instance()->setGWID(pmem.getGWDeviceID(), pmem.isGWIDSet());
     digitalWrite(STATUS,0);// LED ON
     // Steady once a LoRa ID is set, otherwise execute() flashes it
     statusOn = true;
