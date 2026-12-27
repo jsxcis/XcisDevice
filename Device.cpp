@@ -105,7 +105,9 @@ void Device::initialise(String board)
         }
 #else
         Serial.println("Reading UID from device");
-        uid_d = uid.readID();
+        // The chip's serial number is 32 bits, but the LoRa ID update message
+        // only carries 16. Use the last 4 hex digits so the two can match.
+        uid_d = uid.readID() & 0xFFFF;
 #endif
     }
     Serial.print("UID:");
@@ -174,6 +176,12 @@ void Device::initialise(String board)
     }
     pSensor->initialise();
     loraID = pmem.getLoraID();
+    if (!getLoraInitState() || (loraID > UNSET_LORA_ID))
+    {
+        // Blank EEPROM reads 255, the radio's broadcast address. Use 254 so the
+        // gateway can reach a board that has no LoRa ID yet.
+        loraID = UNSET_LORA_ID;
+    }
     Radio::Instance()->initialise(loraID);
     Radio::Instance()->setGWID(pmem.getGWDeviceID(), pmem.isGWIDSet());
     digitalWrite(STATUS,0);// LED ON
