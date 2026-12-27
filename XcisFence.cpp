@@ -172,7 +172,7 @@ void XcisFence::readPositive()
 void XcisFence::readNegative()
 {
     // subtract the last reading:
-  neg_total = neg_total - neg_readings[pos_readIndex];
+  neg_total = neg_total - neg_readings[neg_readIndex];
   // read from the sensor:
   
   neg_readings[neg_readIndex] = readFenceInput(NEG);
