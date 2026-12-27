@@ -153,8 +153,11 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
       Serial.println(windCalDirection,HEX);
 
       //String windCompassDirection; // wind direction as compass points 
+      // Send the letters as two ASCII characters, first letter first. The second
+      // is 0 for N, E, S and W. For example NE is 0x4E45 and N is 0x4E00.
+      uint16_t compassCode = ((uint16_t)(uint8_t)windCompassDirection[0] << 8) | (uint8_t)windCompassDirection[1];
       Serial.print("Wind Compass Direction :0x");      
-      Serial.print((uint16_t)windCompassDirection.c_str(),HEX);
+      Serial.print(compassCode,HEX);
       Serial.print(" Wind Compass Direction String:");
       Serial.print(windCompassDirection);
       Serial.print(" Wind Compass Direction Hex:");
@@ -180,7 +183,7 @@ void XcisWindSensor::processMessage(uint8_t *data , uint8_t *responseData, int8_
     
   
       // Create the response payload
-      xcisMessage.createWindSensorPayload(SENSOR_DATA_RESPONSE, battery, windSpeed * 100, windCalDirection, (uint16_t)windCompassDirection.c_str());
+      xcisMessage.createWindSensorPayload(SENSOR_DATA_RESPONSE, battery, windSpeed * 100, windCalDirection, compassCode);
 
       // Create the full message
       // Note: The location ID is set in the xcisMessage object, so we use    
@@ -232,7 +235,7 @@ void XcisWindSensor::getWindDirection() {
   else if (windCalDirection < 67) windCompassDirection = "NE";
   else if (windCalDirection < 112) windCompassDirection = "E";
   else if (windCalDirection < 157) windCompassDirection = "SE";
-  else if (windCalDirection < 212) windCompassDirection = "S";
+  else if (windCalDirection < 202) windCompassDirection = "S";
   else if (windCalDirection < 247) windCompassDirection = "SW";
   else if (windCalDirection < 292) windCompassDirection = "W";
   else if (windCalDirection < 337) windCompassDirection = "NW";
