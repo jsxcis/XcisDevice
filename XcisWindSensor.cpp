@@ -21,7 +21,7 @@ isr_timer()
 {
     TimerCount++; 
   
-    if(TimerCount == 6) {
+    if(TimerCount == 5) { // 5 x 0.5s = 2.5s, the speed formula in execute() needs this
       IsSampleRequired = true; 
       TimerCount = 0; 
   } 
@@ -56,7 +56,7 @@ void XcisWindSensor::initialise()
     attachInterrupt(digitalPinToInterrupt(WindSensorPin), isr_rotation, FALLING); 
   
     // Setup the timer interupt 
-    Timer1.initialize(500000);// Timer interrupt every 2.5 seconds 
+    Timer1.initialize(500000);// Timer interrupt every 0.5 seconds 
     Timer1.attachInterrupt(isr_timer);
     
     Serial.println("Wind sensor initialized successfully.");
