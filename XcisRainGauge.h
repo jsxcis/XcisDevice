@@ -7,6 +7,7 @@
 
 // Digital PIN for Pulse Inpit
 #define PULSE 20
+#define RAIN_OPEN_MS 50 // the switch must stay open this long before the next tip counts
 
 class XcisRainGauge : public Sensor {
     public:
@@ -28,8 +29,8 @@ class XcisRainGauge : public Sensor {
         uint16_t pulseCount;
         uint16_t accumulatedPulses;
         uint32_t accumulatedDataToken;
-        int inputState;
-        int lastInputState;
+        bool readyForTip;        // the switch has been open long enough to count a tip
+        unsigned long openSince; // last time the switch was seen closed
       
 };
 #endif

@@ -1,4 +1,4 @@
-// Xcis Flow Meter
+// Xcis Rain Gauge, a switch to ground that closes once per tip
 #include "XcisRainGauge.h"
 
 XcisRainGauge::XcisRainGauge()
@@ -6,8 +6,8 @@ XcisRainGauge::XcisRainGauge()
     delayStart = 0;   // start delay
     delayStartPulse = 0;   // start delay
     delayRunning = 0; // not finished yet
-    inputState = 0;
-    lastInputState = 0;
+    readyForTip = false;
+    openSince = 0;
     pulseCount = 0x00;
     accumulatedPulses = 0x0000;
     accumulatedDataToken = 0x000000;
@@ -20,22 +20,29 @@ void XcisRainGauge::initialise()
     delayStartPulse = millis();   // start delay
     delayRunning = true; // not finished yet
     pinMode(PULSE,INPUT); // Pulse input
+    // Nothing is counted until the switch has been seen open
+    readyForTip = false;
+    openSince = millis();
 }
 
 void XcisRainGauge::execute()
 {
-    
-    inputState = digitalRead(PULSE);
-    if (inputState != lastInputState)
+    // Count a tip as soon as the switch closes, then ignore it until it has
+    // stayed open for RAIN_OPEN_MS, so contact bounce is not counted again.
+    if (digitalRead(PULSE) == LOW)
     {
-        if (inputState == 1)
+        if (readyForTip)
         {
             Serial.println("Got pulse");
             countPulses();
         }
+        readyForTip = false;
+        openSince = millis();
     }
-    
-    lastInputState = inputState;
+    else if (!readyForTip && ((millis() - openSince) >= RAIN_OPEN_MS))
+    {
+        readyForTip = true;
+    }
 
     if (delayRunning && ((millis() - delayStartPulse) >= 900000))// 15 mins 
     {
